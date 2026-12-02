@@ -1,0 +1,35 @@
+import { Suspense, lazy } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+
+const StageSessionPage = lazy(() =>
+  import("@/components/simple/StageSessionPage").then((m) => ({
+    default: m.StageSessionPage,
+  })),
+);
+
+type SessionSearch = {
+  step?: number | undefined;
+};
+
+export const Route = createFileRoute("/_authenticated/learn/session/$stageId")({
+  validateSearch: (s: Record<string, unknown>): SessionSearch => {
+    const raw = Number(s["step"]);
+    return {
+      step: Number.isInteger(raw) && raw >= 1 && raw <= 9 ? raw : undefined,
+    };
+  },
+  head: () => ({
+    meta: [{ title: "Session — Daily Hour" }],
+  }),
+  component: SessionRoute,
+});
+
+function SessionRoute() {
+  const { stageId } = Route.useParams();
+  const { step } = Route.useSearch();
+  return (
+    <Suspense fallback={<div className="dh-simple min-h-dvh" />}>
+      <StageSessionPage stageId={stageId} {...(step !== undefined ? { initialStep: step } : {})} />
+    </Suspense>
+  );
+}
